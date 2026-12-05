@@ -7,6 +7,7 @@ import { aabbOf, type AABB } from '../geometry/vec'
 import type { Pt } from '../model/types'
 import { useDoc } from '../store/docStore'
 import { useEditor } from '../store/editorStore'
+import { useTheme } from '../theme/theme'
 
 const contentBounds = (): AABB | null => {
   const { home, layouts, library } = useDoc.getState()
@@ -31,7 +32,8 @@ const renderPlan = async (stage: Konva.Stage, pxPerCm: number) => {
   const ed = useEditor.getState()
   const prevSelection = ed.selection
   ed.set({ selection: null })
-  await new Promise((r) => requestAnimationFrame(() => r(null)))
+  useTheme.getState().setForceLight(true)
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null))))
   const hidden = stage.find('.grid, .overlay')
   hidden.forEach((n) => n.visible(false))
   const s = stage.scaleX()
@@ -47,6 +49,7 @@ const renderPlan = async (stage: Konva.Stage, pxPerCm: number) => {
   } finally {
     hidden.forEach((n) => n.visible(true))
     ed.set({ selection: prevSelection })
+    useTheme.getState().setForceLight(false)
   }
 }
 

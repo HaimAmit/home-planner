@@ -6,9 +6,8 @@ import type { Blueprint } from '../model/types'
 import { formatArea } from '../model/units'
 import { useDoc } from '../store/docStore'
 import { useEditor } from '../store/editorStore'
+import { usePalette } from '../theme/theme'
 import { flat } from './util'
-
-const SELECTED = '#2563eb'
 
 const roomSize = (poly: { x: number; y: number }[]) => {
   if (poly.length !== 4) return ''
@@ -36,6 +35,7 @@ const useSelectable = () => {
 export function Rooms({ blueprint, scale }: { blueprint: Blueprint; scale: number }) {
   const selection = useEditor((s) => s.selection)
   const select = useSelectable()
+  const pal = usePalette()
   return (
     <>
       {blueprint.rooms.map((r) => {
@@ -46,8 +46,8 @@ export function Rooms({ blueprint, scale }: { blueprint: Blueprint; scale: numbe
               points={flat(r.polygon)}
               closed
               fill={r.color}
-              opacity={0.45}
-              stroke={selected ? SELECTED : undefined}
+              opacity={selected ? Math.min(1, pal.roomOpacity + 0.15) : pal.roomOpacity}
+              stroke={selected ? pal.accent : undefined}
               strokeWidth={2 / scale}
               onClick={select({ kind: 'room', id: r.id })}
               onTap={select({ kind: 'room', id: r.id })}
@@ -61,6 +61,7 @@ export function Rooms({ blueprint, scale }: { blueprint: Blueprint; scale: numbe
 
 export function RoomLabels({ blueprint, scale }: { blueprint: Blueprint; scale: number }) {
   const fs = 13 / scale
+  const pal = usePalette()
   return (
     <>
       {blueprint.rooms.map((r) => {
@@ -76,7 +77,7 @@ export function RoomLabels({ blueprint, scale }: { blueprint: Blueprint; scale: 
             text={`${r.name}\n${roomSize(r.polygon)}${formatArea(polygonArea(r.polygon))}`}
             fontSize={fs}
             lineHeight={1.2}
-            fill="#334155"
+            fill={pal.roomLabel}
             fontStyle="bold"
             opacity={0.85}
           />
@@ -89,6 +90,7 @@ export function RoomLabels({ blueprint, scale }: { blueprint: Blueprint; scale: 
 export function Walls({ blueprint, scale }: { blueprint: Blueprint; scale: number }) {
   const selection = useEditor((s) => s.selection)
   const showDims = useEditor((s) => s.showDimensions)
+  const pal = usePalette()
   const select = useSelectable()
   const pieces = solidWallPolygons(blueprint.walls, blueprint.doors)
   return (
@@ -100,7 +102,7 @@ export function Walls({ blueprint, scale }: { blueprint: Blueprint; scale: numbe
             key={`${p.wallId}-${i}`}
             points={flat(p.poly)}
             closed
-            fill={selected ? SELECTED : '#3f4652'}
+            fill={selected ? pal.accent : pal.wall}
             onClick={select({ kind: 'wall', id: p.wallId })}
             onTap={select({ kind: 'wall', id: p.wallId })}
           />
@@ -131,7 +133,7 @@ export function Walls({ blueprint, scale }: { blueprint: Blueprint; scale: numbe
               text={selected ? `${Math.round(wallLength(w))} cm` : `${Math.round(wallLength(w))}`}
               fontSize={fs}
               fontStyle={selected ? 'bold' : 'normal'}
-              fill={selected ? '#2563eb' : '#64748b'}
+              fill={selected ? pal.accent : pal.wallLabel}
             />
           )
         })}
@@ -143,6 +145,7 @@ export function Doors({ blueprint, scale }: { blueprint: Blueprint; scale: numbe
   const selection = useEditor((s) => s.selection)
   const tool = useEditor((s) => s.tool)
   const select = useSelectable()
+  const pal = usePalette()
   const walls = new Map(blueprint.walls.map((w) => [w.id, w]))
   return (
     <>
@@ -151,7 +154,7 @@ export function Doors({ blueprint, scale }: { blueprint: Blueprint; scale: numbe
         if (!wall) return null
         const g = doorGeometry(d, wall)
         const selected = selection?.kind === 'door' && selection.id === d.id
-        const color = selected ? SELECTED : '#475569'
+        const color = selected ? pal.accent : pal.door
         return (
           <Group
             key={d.id}
@@ -181,7 +184,7 @@ export function Doors({ blueprint, scale }: { blueprint: Blueprint; scale: numbe
               e.target.position({ x: 0, y: 0 })
             }}
           >
-            <Line points={flat(g.sector)} closed fill={selected ? 'rgba(37,99,235,0.12)' : 'rgba(71,85,105,0.06)'} />
+            <Line points={flat(g.sector)} closed fill={selected ? pal.accentFaint : pal.doorSector} />
             <Line points={flat(g.arc)} stroke={color} strokeWidth={1 / scale} dash={[4 / scale, 3 / scale]} />
             <Line points={flat([g.hinge, g.openTip])} stroke={color} strokeWidth={3 / scale} lineCap="round" />
           </Group>

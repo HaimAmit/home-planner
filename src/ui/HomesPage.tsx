@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { ThemeToggle } from './ThemeToggle'
 import { useNavigate } from 'react-router-dom'
 import { downloadBackup, importBackup } from '../firebase/backup'
 import { logOut } from '../firebase/firebase'
@@ -41,6 +42,7 @@ export function HomesPage({ uid, email }: { uid: string; email: string | null })
       <header className="homes-header">
         <h1>🏠 Home Planner</h1>
         <span className="muted">{email}</span>
+        <ThemeToggle />
         <button onClick={() => void downloadBackup(uid)}>Export backup</button>
         <button disabled={busy} onClick={() => fileInput.current?.click()}>
           {busy ? 'Importing…' : 'Import backup'}

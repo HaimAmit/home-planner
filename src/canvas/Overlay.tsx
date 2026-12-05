@@ -9,27 +9,30 @@ import type { Blueprint, Door, Pt, Wall } from '../model/types'
 import { updateItem, moveJoint } from '../store/actions'
 import { useDoc } from '../store/docStore'
 import { useEditor } from '../store/editorStore'
+import { usePalette } from '../theme/theme'
 import { flat } from './util'
 
 export function DimensionLabel({ at, text, scale }: { at: Pt; text: string; scale: number }) {
+  const pal = usePalette()
   const fs = 11 / scale
   return (
     <Label x={at.x} y={at.y} listening={false}>
-      <Tag fill="white" stroke="#2563eb" strokeWidth={1 / scale} cornerRadius={3 / scale} pointerDirection="none" />
-      <Text text={text} fontSize={fs} padding={3 / scale} fill="#1d4ed8" offsetX={0} />
+      <Tag fill={pal.labelBg} stroke={pal.accent} strokeWidth={1 / scale} cornerRadius={3 / scale} pointerDirection="none" />
+      <Text text={text} fontSize={fs} padding={3 / scale} fill={pal.accentText} offsetX={0} />
     </Label>
   )
 }
 
 export function Guides({ guides, scale }: { guides: Guide[]; scale: number }) {
+  const pal = usePalette()
   return (
     <>
       {guides.map((g, i) => {
         const mid = mul(add(g.from, g.to), 0.5)
         return (
           <Group key={i} listening={false}>
-            <Line points={flat([g.from, g.to])} stroke="#2563eb" strokeWidth={1 / scale} dash={[4 / scale, 3 / scale]} />
-            <Circle x={g.to.x} y={g.to.y} radius={2.5 / scale} fill="#2563eb" />
+            <Line points={flat([g.from, g.to])} stroke={pal.accent} strokeWidth={1 / scale} dash={[4 / scale, 3 / scale]} />
+            <Circle x={g.to.x} y={g.to.y} radius={2.5 / scale} fill={pal.accent} />
             <DimensionLabel at={{ x: mid.x - 14 / scale, y: mid.y - 8 / scale }} text={`${Math.round(g.distance)}`} scale={scale} />
           </Group>
         )
@@ -39,6 +42,7 @@ export function Guides({ guides, scale }: { guides: Guide[]; scale: number }) {
 }
 
 export function ItemTransformer({ itemId }: { itemId: string | null }) {
+  const pal = usePalette()
   const ref = useRef<Konva.Transformer>(null)
   const items = useDoc((s) => s.layouts)
   useEffect(() => {
@@ -58,8 +62,8 @@ export function ItemTransformer({ itemId }: { itemId: string | null }) {
       rotationSnapTolerance={6}
       rotateAnchorOffset={28}
       anchorSize={12}
-      borderStroke="#2563eb"
-      anchorStroke="#2563eb"
+      borderStroke={pal.accent}
+      anchorStroke={pal.accent}
       onTransformStart={() => useDoc.getState().beginGesture()}
       onTransform={(e) => {
         const node = e.target
@@ -71,6 +75,7 @@ export function ItemTransformer({ itemId }: { itemId: string | null }) {
 
 /** Endpoint handles of the selected wall; dragging moves the joint so connected walls follow. */
 export function WallHandles({ blueprint, wallId, scale }: { blueprint: Blueprint; wallId: string; scale: number }) {
+  const pal = usePalette()
   const wall = blueprint.walls.find((w) => w.id === wallId)
   const gridStep = useEditor((s) => s.gridStep)
   if (!wall) return null
@@ -82,8 +87,8 @@ export function WallHandles({ blueprint, wallId, scale }: { blueprint: Blueprint
           x={wall[end].x}
           y={wall[end].y}
           radius={7 / scale}
-          fill="white"
-          stroke="#2563eb"
+          fill={pal.handleFill}
+          stroke={pal.accent}
           strokeWidth={2 / scale}
           draggable
           onDragStart={(e) => {
@@ -110,6 +115,7 @@ export function WallHandles({ blueprint, wallId, scale }: { blueprint: Blueprint
 }
 
 export function RoomHandles({ blueprint, roomId, scale }: { blueprint: Blueprint; roomId: string; scale: number }) {
+  const pal = usePalette()
   const room = blueprint.rooms.find((r) => r.id === roomId)
   const gridStep = useEditor((s) => s.gridStep)
   if (!room) return null
@@ -122,8 +128,8 @@ export function RoomHandles({ blueprint, roomId, scale }: { blueprint: Blueprint
           x={p.x}
           y={p.y}
           radius={6 / scale}
-          fill="white"
-          stroke="#2563eb"
+          fill={pal.handleFill}
+          stroke={pal.accent}
           strokeWidth={2 / scale}
           draggable
           onDragStart={(e) => {
@@ -163,20 +169,21 @@ export function Draft({
   scale: number
   buffer: string
 }) {
+  const pal = usePalette()
   const last = points[points.length - 1]
   const all = cursor ? [...points, cursor] : points
   return (
     <Group listening={false}>
       {tool === 'room' && all.length >= 2 && (
-        <Line points={flat(all)} closed={all.length >= 3} fill="rgba(37,99,235,0.1)" stroke="#2563eb" strokeWidth={1.5 / scale} dash={[6 / scale, 4 / scale]} />
+        <Line points={flat(all)} closed={all.length >= 3} fill={pal.accentFaint} stroke={pal.accent} strokeWidth={1.5 / scale} dash={[6 / scale, 4 / scale]} />
       )}
       {tool === 'wall' && last && cursor && (
-        <Line points={flat([last, cursor])} stroke="rgba(37,99,235,0.45)" strokeWidth={thickness} lineCap="square" />
+        <Line points={flat([last, cursor])} stroke={pal.accentSoft} strokeWidth={thickness} lineCap="square" />
       )}
       {points.map((p, i) => (
-        <Circle key={i} x={p.x} y={p.y} radius={(i === 0 ? 6 : 4) / scale} fill={i === 0 ? '#2563eb' : 'white'} stroke="#2563eb" strokeWidth={1.5 / scale} />
+        <Circle key={i} x={p.x} y={p.y} radius={(i === 0 ? 6 : 4) / scale} fill={i === 0 ? pal.accent : pal.handleFill} stroke={pal.accent} strokeWidth={1.5 / scale} />
       ))}
-      {cursor && <Circle x={cursor.x} y={cursor.y} radius={4 / scale} fill="#2563eb" />}
+      {cursor && <Circle x={cursor.x} y={cursor.y} radius={4 / scale} fill={pal.accent} />}
       {cursor && last && (
         <DimensionLabel
           at={{ x: cursor.x + 10 / scale, y: cursor.y + 10 / scale }}
@@ -189,19 +196,21 @@ export function Draft({
 }
 
 export function GhostDoor({ door, wall, scale }: { door: Door; wall: Wall; scale: number }) {
+  const pal = usePalette()
   const g = doorGeometry(door, wall)
   return (
     <Group listening={false} opacity={0.7}>
-      <Line points={flat(g.gap)} closed fill="rgba(37,99,235,0.25)" />
-      <Line points={flat(g.sector)} closed fill="rgba(37,99,235,0.08)" />
-      <Line points={flat(g.arc)} stroke="#2563eb" strokeWidth={1 / scale} dash={[4 / scale, 3 / scale]} />
-      <Line points={flat([g.hinge, g.openTip])} stroke="#2563eb" strokeWidth={3 / scale} lineCap="round" />
+      <Line points={flat(g.gap)} closed fill={pal.accentSoft} />
+      <Line points={flat(g.sector)} closed fill={pal.accentFaint} />
+      <Line points={flat(g.arc)} stroke={pal.accent} strokeWidth={1 / scale} dash={[4 / scale, 3 / scale]} />
+      <Line points={flat([g.hinge, g.openTip])} stroke={pal.accent} strokeWidth={3 / scale} lineCap="round" />
     </Group>
   )
 }
 
 /** Dimension lines from each edge of the door opening to the corner on that side. */
 export function DoorDistances({ door, wall, walls, scale }: { door: Door; wall: Wall; walls: Wall[]; scale: number }) {
+  const pal = usePalette()
   const { start, end } = doorSideDistances(door, wall, walls)
   const tick = 5 / scale
   const u = wall.b.x === wall.a.x && wall.b.y === wall.a.y ? { x: 1, y: 0 } : { x: wall.b.x - wall.a.x, y: wall.b.y - wall.a.y }
@@ -217,9 +226,9 @@ export function DoorDistances({ door, wall, walls, scale }: { door: Door; wall: 
         const mid = mul(add(a, b), 0.5)
         return (
           <Group key={i}>
-            <Line points={flat([a, b])} stroke="#ea580c" strokeWidth={1.2 / scale} />
-            <Line points={flat([add(a, mul(n, tick)), add(a, mul(n, -tick))])} stroke="#ea580c" strokeWidth={1.2 / scale} />
-            <Line points={flat([add(b, mul(n, tick)), add(b, mul(n, -tick))])} stroke="#ea580c" strokeWidth={1.2 / scale} />
+            <Line points={flat([a, b])} stroke={pal.measure} strokeWidth={1.2 / scale} />
+            <Line points={flat([add(a, mul(n, tick)), add(a, mul(n, -tick))])} stroke={pal.measure} strokeWidth={1.2 / scale} />
+            <Line points={flat([add(b, mul(n, tick)), add(b, mul(n, -tick))])} stroke={pal.measure} strokeWidth={1.2 / scale} />
             <OrangeLabel at={add(mid, mul(n, door.side * 10 / scale))} text={`${Math.round(s.distance)} cm`} scale={scale} />
           </Group>
         )
@@ -229,12 +238,13 @@ export function DoorDistances({ door, wall, walls, scale }: { door: Door; wall: 
 }
 
 function OrangeLabel({ at, text, scale }: { at: Pt; text: string; scale: number }) {
+  const pal = usePalette()
   const fs = 12 / scale
   const w = (text.length * 7 + 8) / scale
   return (
     <Label x={at.x - w / 2} y={at.y - fs * 0.8} listening={false}>
-      <Tag fill="#fff7ed" stroke="#ea580c" strokeWidth={1 / scale} cornerRadius={3 / scale} />
-      <Text text={text} fontSize={fs} padding={3 / scale} fill="#c2410c" fontStyle="bold" />
+      <Tag fill={pal.measureBg} stroke={pal.measure} strokeWidth={1 / scale} cornerRadius={3 / scale} />
+      <Text text={text} fontSize={fs} padding={3 / scale} fill={pal.measureText} fontStyle="bold" />
     </Label>
   )
 }

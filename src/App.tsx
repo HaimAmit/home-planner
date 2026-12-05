@@ -1,4 +1,5 @@
 import { onAuthStateChanged, type User } from 'firebase/auth'
+import { ThemeToggle } from './ui/ThemeToggle'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { HashRouter, Route, Routes } from 'react-router-dom'
 import { startAutosave } from './firebase/autosave'
@@ -49,6 +50,7 @@ export default function App() {
           Sign in with Google
         </button>
         {error && <p className="error">{error}</p>}
+        <ThemeToggle />
       </div>
     )
   if (error) return <div className="center-page error">{error}</div>

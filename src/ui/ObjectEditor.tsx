@@ -156,15 +156,15 @@ function Preview({ def }: { def: Omit<FurnitureDef, 'id'> }) {
   return (
     <svg className="preview" viewBox={`${b.minX - pad} ${b.minY - pad} ${w} ${h}`} preserveAspectRatio="xMidYMid meet">
       {strips.map((c) => (
-        <polygon key={c.side} points={pts(c.poly)} fill="rgba(59,130,246,0.1)" stroke="#93c5fd" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />
+        <polygon key={c.side} points={pts(c.poly)} fill="var(--clearance-fill)" stroke="var(--clearance-stroke)" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />
       ))}
       {s.kind === 'round' ? (
-        <ellipse rx={s.w / 2} ry={s.d / 2} fill={def.color} stroke="#334155" vectorEffect="non-scaling-stroke" />
+        <ellipse rx={s.w / 2} ry={s.d / 2} fill={def.color} stroke="var(--shape-stroke)" vectorEffect="non-scaling-stroke" />
       ) : (
-        <polygon points={pts(body)} fill={def.color} stroke="#334155" vectorEffect="non-scaling-stroke" />
+        <polygon points={pts(body)} fill={def.color} stroke="var(--shape-stroke)" vectorEffect="non-scaling-stroke" />
       )}
-      <line x1={-s.w * 0.18} x2={s.w * 0.18} y1={s.d / 2 - 3} y2={s.d / 2 - 3} stroke="#1e293b" strokeWidth={3} strokeLinecap="round" opacity={0.55} vectorEffect="non-scaling-stroke" />
-      <text x={0} y={b.maxY + pad * 0.8} textAnchor="middle" fontSize={Math.max(w, h) / 22} fill="#64748b">
+      <line x1={-s.w * 0.18} x2={s.w * 0.18} y1={s.d / 2 - 3} y2={s.d / 2 - 3} stroke="var(--front-mark)" strokeWidth={3} strokeLinecap="round" opacity={0.55} vectorEffect="non-scaling-stroke" />
+      <text x={0} y={b.maxY + pad * 0.8} textAnchor="middle" fontSize={Math.max(w, h) / 22} fill="var(--muted)">
         front
       </text>
     </svg>

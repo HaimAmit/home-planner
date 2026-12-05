@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ThemeToggle } from './ThemeToggle'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { PlanCanvas } from '../canvas/PlanCanvas'
 import { stageRef } from '../canvas/stageRef'
@@ -100,6 +101,7 @@ export function EditorPage({ uid, flush }: { uid: string; flush: () => Promise<v
           ↷
         </button>
         <span className={`save-status ${saveStatus}`}>{STATUS_TEXT[saveStatus]}</span>
+        <ThemeToggle />
         <div className="export-menu">
           <select
             value=""

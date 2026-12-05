@@ -2,16 +2,18 @@ import type Konva from 'konva'
 import { Ellipse, Group, Line, Rect, Text } from 'react-konva'
 import type { Conflict } from '../geometry/collision'
 import type { ItemGeometry } from '../geometry/shapes'
-import { frontMark, outline } from '../geometry/shapes'
+import { frontMark, labelBox, outline } from '../geometry/shapes'
 import { snapItem } from '../geometry/snap'
 import type { Pt, Shape } from '../model/types'
 import { updateItem } from '../store/actions'
 import { useDoc } from '../store/docStore'
 import { useEditor } from '../store/editorStore'
+import { usePalette } from '../theme/theme'
 import { flat } from './util'
 
 export function ClearanceZones({ geoms, conflicts, scale }: { geoms: ItemGeometry[]; conflicts: Conflict[]; scale: number }) {
   const show = useEditor((s) => s.showClearance)
+  const pal = usePalette()
   if (!show) return null
   const blocked = new Set(conflicts.filter((c) => c.zone === 'clearance').map((c) => `${c.itemId}:${c.side}`))
   return (
@@ -25,8 +27,8 @@ export function ClearanceZones({ geoms, conflicts, scale }: { geoms: ItemGeometr
               listening={false}
               points={flat(c.poly)}
               closed
-              fill={bad ? 'rgba(220,38,38,0.14)' : 'rgba(59,130,246,0.08)'}
-              stroke={bad ? '#dc2626' : '#93c5fd'}
+              fill={bad ? pal.dangerFill : pal.clearanceFill}
+              stroke={bad ? pal.danger : pal.clearanceStroke}
               strokeWidth={1 / scale}
               dash={[5 / scale, 4 / scale]}
             />
@@ -37,8 +39,8 @@ export function ClearanceZones({ geoms, conflicts, scale }: { geoms: ItemGeometr
   )
 }
 
-function Body({ shape, fill, stroke, strokeWidth }: { shape: Shape; fill: string; stroke: string; strokeWidth: number }) {
-  const common = { fill, stroke, strokeWidth }
+function Body({ shape, fill, stroke, strokeWidth, opacity }: { shape: Shape; fill: string; stroke: string; strokeWidth: number; opacity: number }) {
+  const common = { fill, stroke, strokeWidth, opacity }
   if (shape.kind === 'rect') return <Rect x={-shape.w / 2} y={-shape.d / 2} width={shape.w} height={shape.d} cornerRadius={2} {...common} />
   if (shape.kind === 'round') return <Ellipse radiusX={shape.w / 2} radiusY={shape.d / 2} {...common} />
   return <Line points={flat(outline(shape))} closed {...common} />
@@ -59,6 +61,7 @@ export function FurnitureItems({
   const selection = useEditor((s) => s.selection)
   const gridStep = useEditor((s) => s.gridStep)
   const set = useEditor((s) => s.set)
+  const pal = usePalette()
   const hard = new Set(conflicts.filter((c) => c.zone === 'footprint').map((c) => c.itemId))
   const soft = new Set(conflicts.filter((c) => c.zone === 'clearance').map((c) => c.itemId))
 
@@ -67,9 +70,13 @@ export function FurnitureItems({
       {geoms.map(({ item, def }) => {
         const s = def.shape
         const selected = selection?.kind === 'item' && selection.id === item.id
-        const stroke = hard.has(item.id) ? '#dc2626' : soft.has(item.id) ? '#f59e0b' : selected ? '#2563eb' : '#334155'
+        const stroke = hard.has(item.id) ? pal.danger : soft.has(item.id) ? pal.warning : selected ? pal.accent : pal.furnitureStroke
         const strokeWidth = (hard.has(item.id) || soft.has(item.id) || selected ? 2.5 : 1.2) / scale
-        const fs = Math.min(12 / scale, Math.min(s.w, s.d) / 3.2)
+        const box = labelBox(s)
+        const fs = Math.min(12 / scale, Math.min(box.w, box.d) / 3.2)
+        const rad = (item.rotation * Math.PI) / 180
+        const labelWidth = Math.max(1, Math.abs(box.w * Math.cos(rad)) + Math.abs(box.d * Math.sin(rad)) - 4 / scale)
+        const fill = item.color || def.color
         const label = item.label || def.name
         const select = (e: Konva.KonvaEventObject<Event>) => {
           if (tool !== 'select') return
@@ -102,25 +109,27 @@ export function FurnitureItems({
               e.cancelBubble = true
             }}
           >
-            <Body shape={s} fill={item.color || def.color} stroke={stroke} strokeWidth={strokeWidth} />
+            <Body shape={s} fill={fill} stroke={stroke} strokeWidth={strokeWidth} opacity={pal.furnitureOpacity} />
             <Line
               listening={false}
               points={flat(frontMark(s))}
-              stroke="#1e293b"
+              stroke={pal.frontMark}
               opacity={0.55}
               strokeWidth={3 / scale}
               lineCap="round"
             />
             <Text
               listening={false}
+              x={box.center.x}
+              y={box.center.y}
               rotation={-item.rotation}
-              width={Math.max(s.w, s.d)}
-              offsetX={Math.max(s.w, s.d) / 2}
+              width={labelWidth}
+              offsetX={labelWidth / 2}
               offsetY={fs * 0.6}
               align="center"
               text={label}
               fontSize={fs}
-              fill="#0f172a"
+              fill={isDark(fill) ? '#f8fafc' : pal.furnitureText}
               wrap="none"
               ellipsis
             />
@@ -129,6 +138,14 @@ export function FurnitureItems({
       })}
     </>
   )
+}
+
+const isDark = (hex: string) => {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex)
+  if (!m) return false
+  const n = parseInt(m[1], 16)
+  const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255
+  return lum < 0.55
 }
 
 const round = (v: number) => Math.round(v * 10) / 10

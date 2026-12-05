@@ -1,7 +1,9 @@
 import { Shape } from 'react-konva'
 import type { View } from '../store/editorStore'
+import { usePalette } from '../theme/theme'
 
 export function Grid({ width, height, view }: { width: number; height: number; view: View }) {
+  const pal = usePalette()
   return (
     <Shape
       listening={false}
@@ -26,9 +28,9 @@ export function Grid({ width, height, view }: { width: number; height: number; v
           ctx.lineWidth = 1 / s
           ctx.stroke()
         }
-        if (10 * s >= 6) lines(10, '#eef1f5')
-        if (100 * s >= 6) lines(100, '#d9dfe7')
-        else lines(1000, '#d9dfe7')
+        if (10 * s >= 6) lines(10, pal.gridMinor)
+        if (100 * s >= 6) lines(100, pal.gridMajor)
+        else lines(1000, pal.gridMajor)
       }}
     />
   )

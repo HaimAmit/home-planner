@@ -137,3 +137,7 @@ export const frontMark = (s: Shape): [Pt, Pt] => {
   const half = (x1 - x0) * 0.3
   return [{ x: mid - half, y }, { x: mid + half, y }]
 }
+
+/** Area where the name label fits: L/U shapes use their solid bar, since the bounding-box centre can fall in the empty notch. */
+export const labelBox = (s: Shape): { center: Pt; w: number; d: number } =>
+  s.kind === 'L' || s.kind === 'U' ? { center: { x: 0, y: -s.d / 2 + s.barD / 2 }, w: s.w, d: s.barD } : { center: { x: 0, y: 0 }, w: s.w, d: s.d }

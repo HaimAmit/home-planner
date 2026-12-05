@@ -1,12 +1,28 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { downloadBackup, importBackup } from '../firebase/backup'
 import { logOut } from '../firebase/firebase'
 import { createHome, deleteHome, LOCAL_MODE, listHomes, renameHome, type HomeSummary } from '../firebase/repo'
 
 export function HomesPage({ uid, email }: { uid: string; email: string | null }) {
   const [homes, setHomes] = useState<HomeSummary[] | null>(null)
   const [name, setName] = useState('')
+  const [busy, setBusy] = useState(false)
+  const fileInput = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
+
+  const importFile = async (file: File) => {
+    setBusy(true)
+    try {
+      const count = await importBackup(uid, JSON.parse(await file.text()))
+      await refresh()
+      alert(`Imported ${count} home${count === 1 ? '' : 's'}.`)
+    } catch (e) {
+      alert(`Import failed: ${e instanceof Error ? e.message : e}`)
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const refresh = () => listHomes(uid).then(setHomes)
   useEffect(() => {
@@ -23,6 +39,21 @@ export function HomesPage({ uid, email }: { uid: string; email: string | null })
       <header className="homes-header">
         <h1>🏠 Home Planner</h1>
         <span className="muted">{email}</span>
+        <button onClick={() => void downloadBackup(uid)}>Export backup</button>
+        <button disabled={busy} onClick={() => fileInput.current?.click()}>
+          {busy ? 'Importing…' : 'Import backup'}
+        </button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept="application/json,.json"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            if (f) void importFile(f)
+          }}
+        />
         {!LOCAL_MODE && <button onClick={() => logOut()}>Sign out</button>}
       </header>
       <form

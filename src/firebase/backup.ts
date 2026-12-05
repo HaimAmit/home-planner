@@ -9,7 +9,17 @@ export interface Backup {
   library: FurnitureDef[]
 }
 
-const defKey = ({ id: _id, ...rest }: FurnitureDef) => JSON.stringify(rest, Object.keys(rest).sort())
+const stable = (v: unknown): unknown =>
+  v && typeof v === 'object'
+    ? Object.fromEntries(
+        Object.entries(v)
+          .filter(([, x]) => x !== undefined)
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([k, x]) => [k, stable(x)]),
+      )
+    : v
+
+export const defKey = ({ id: _id, ...rest }: FurnitureDef) => JSON.stringify(stable(rest))
 
 export const exportBackup = async (uid: string): Promise<Backup> => {
   const summaries = await listHomes(uid)

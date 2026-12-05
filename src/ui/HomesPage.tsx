@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { downloadBackup, importBackup } from '../firebase/backup'
 import { logOut } from '../firebase/firebase'
-import { createHome, deleteHome, LOCAL_MODE, listHomes, renameHome, type HomeSummary } from '../firebase/repo'
+import { createHome, deleteHome, LOCAL_MODE, listHomes, loadLibrary, renameHome, type HomeSummary } from '../firebase/repo'
+import { useDoc } from '../store/docStore'
 
 export function HomesPage({ uid, email }: { uid: string; email: string | null }) {
   const [homes, setHomes] = useState<HomeSummary[] | null>(null)
@@ -15,6 +16,7 @@ export function HomesPage({ uid, email }: { uid: string; email: string | null })
     setBusy(true)
     try {
       const count = await importBackup(uid, JSON.parse(await file.text()))
+      useDoc.getState().loadLibrary(await loadLibrary(uid))
       await refresh()
       alert(`Imported ${count} home${count === 1 ? '' : 's'}.`)
     } catch (e) {
